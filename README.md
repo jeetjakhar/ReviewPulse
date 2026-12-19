@@ -42,6 +42,9 @@ This downloads up to 10,000 of the newest reviews, cleans them, stores them in
 `data/reviews.db` and writes a [data quality report](docs/phase1_data_quality.md).
 Running it again adds only new reviews.
 
+Reviews that repeat the same text (such as "good") are kept, because they come from
+different people, and flagged with `is_duplicate_text`.
+
 To re-process the last download without scraping again:
 
 ```powershell

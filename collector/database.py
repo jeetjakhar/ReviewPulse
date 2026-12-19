@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     review_month      TEXT,
     word_count        INTEGER,
     is_short          INTEGER,  -- 1 = true, 0 = false
+    is_duplicate_text INTEGER NOT NULL DEFAULT 0,  -- 0 = first time this text appears
     has_company_reply INTEGER,  -- 1 = true, 0 = false
     reply_content     TEXT,
     replied_at        TEXT,
@@ -27,6 +28,24 @@ CREATE TABLE IF NOT EXISTS reviews (
 )
 """
 
+# Looking up reviews by text is needed to flag repeats and to join labels later
+CREATE_INDEX = "CREATE INDEX IF NOT EXISTS idx_reviews_content ON reviews (content)"
+
+# The earliest review with a given text gets 0; every later repeat gets 1
+FLAG_DUPLICATES = """
+UPDATE reviews
+SET is_duplicate_text = ranked.position > 1
+FROM (
+    SELECT review_id,
+           ROW_NUMBER() OVER (
+               PARTITION BY content ORDER BY review_date, review_id
+           ) AS position
+    FROM reviews
+) AS ranked
+WHERE reviews.review_id = ranked.review_id
+"""
+
+# Columns filled from the cleaned data (is_duplicate_text is set by the query above)
 COLUMNS = [
     "review_id", "content", "score", "thumbs_up", "app_version",
     "review_date", "review_month", "word_count", "is_short",
@@ -54,12 +73,13 @@ def store(df, db_path=DB_PATH):
 
     with closing(sqlite3.connect(db_path)) as connection, connection:
         connection.execute(CREATE_TABLE)
-        # Also skip text already stored by an earlier run
-        stored = {row[0] for row in connection.execute("SELECT content FROM reviews")}
-        new = df[~df["content"].isin(stored)]
+        connection.execute(CREATE_INDEX)
         before = connection.total_changes
-        connection.executemany(insert, to_db_rows(new))
-        return connection.total_changes - before
+        connection.executemany(insert, to_db_rows(df))
+        added = connection.total_changes - before
+        # Re-check every review, because new ones may repeat older text
+        connection.execute(FLAG_DUPLICATES)
+        return added
 
 
 def load(db_path=DB_PATH):

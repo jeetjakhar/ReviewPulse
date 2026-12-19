@@ -27,14 +27,14 @@ def main():
 
     print("2/4 Cleaning...")
     raw = clean_reviews.load_raw(raw_path)
-    cleaned, unique, removed = clean_reviews.clean(raw)
+    cleaned, removed = clean_reviews.clean(raw)
 
     print("3/4 Storing in SQLite...")
     added = database.store(cleaned)
     print(f"Added {added:,} new reviews")
 
     print("4/4 Writing the data quality report...")
-    data_quality.report(len(raw), len(cleaned), unique, removed, database.load())
+    data_quality.report(len(raw), len(cleaned), removed, database.load())
 
 
 if __name__ == "__main__":

@@ -27,7 +27,11 @@ def normalize_spaces(column):
 
 
 def clean(raw):
-    """Return (cleaned reviews, unique non-empty reviews, removal counts)."""
+    """Return (cleaned reviews, removal counts).
+
+    Reviews that repeat the same text are kept: they come from different people.
+    database.py flags them with is_duplicate_text.
+    """
     df = raw.rename(columns=COLUMN_NAMES)
     df["content"] = normalize_spaces(df["content"])
     df["reply_content"] = normalize_spaces(df["reply_content"])
@@ -38,23 +42,16 @@ def clean(raw):
 
     removed = {}
 
-    # Oldest first, so the earliest copy of any duplicate text is the one kept
-    df = df.sort_values(["review_date", "review_id"])
     before = len(df)
     df = df.drop_duplicates("review_id")
     removed["Same review ID"] = before - len(df)
 
     before = len(df)
-    df = df[df["content"] != ""]
+    df = df[df["content"] != ""].copy()
     removed["Empty review"] = before - len(df)
-    unique = df.copy()  # used to measure the effect of the next step
-
-    before = len(df)
-    df = df.drop_duplicates("content").copy()
-    removed["Exact duplicate text"] = before - len(df)
 
     df["word_count"] = df["content"].str.split().str.len()
     df["is_short"] = df["word_count"] < SHORT_REVIEW_WORDS
     df["has_company_reply"] = df["reply_content"] != ""
     df["review_month"] = df["review_date"].dt.strftime("%Y-%m")
-    return df.reset_index(drop=True), unique, removed
+    return df.reset_index(drop=True), removed
