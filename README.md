@@ -3,7 +3,7 @@
 A multi-agent AI system that turns Swiggy's Google Play Store reviews into
 product insights and a prioritized PRD.
 
-> **Status:** in progress (Phase 0: setup)
+> **Status:** in progress (Phase 1 of 5 complete: data collection)
 
 ## Planned pipeline
 
@@ -31,11 +31,31 @@ python test_setup.py
 If PowerShell blocks the activate script, run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and try again.
 
+## Phase 1: collect the reviews
+
+```powershell
+.venv\Scripts\activate
+python run_phase1.py
+```
+
+This downloads up to 10,000 of the newest reviews, cleans them, stores them in
+`data/reviews.db` and writes a [data quality report](docs/phase1_data_quality.md).
+Running it again adds only new reviews.
+
+To re-process the last download without scraping again:
+
+```powershell
+python run_phase1.py --skip-scrape
+```
+
+Reviewer names and profile pictures are never saved.
+
 ## Folder structure
 
 | Folder | Contents |
 |---|---|
-| `data/` | SQLite database (not committed) |
+| `collector/` | Phase 1 code: scrape, clean, store, report |
+| `data/` | Raw CSV files and SQLite database (not committed) |
 | `notebooks/` | Analysis notebooks |
 | `agents/` | Collector, Analyst and PM agents |
 | `docs/` | PRD and insights reports |
