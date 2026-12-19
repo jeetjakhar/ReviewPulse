@@ -1,0 +1,16 @@
+# Secrets - never commit
+.env
+
+# Virtual environment and Python cache
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Scraped data (large, and contains real reviewers' text)
+data/*
+!data/.gitkeep
+
+# Editor / OS files
+.vscode/
+Thumbs.db

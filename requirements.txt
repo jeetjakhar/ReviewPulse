@@ -1,0 +1,9 @@
+# Core libraries (Phases 0-2)
+google-genai
+google-play-scraper
+pandas
+python-dotenv
+
+# Added in later phases:
+# crewai      (Phase 3 - agents)
+# streamlit   (Phase 5 - dashboard)
